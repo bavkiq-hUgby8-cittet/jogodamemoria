@@ -42,7 +42,13 @@
     aplicarVolume();
     // navegador que não deixa começar sozinho: avisa em vez de ficar mudo
     clearTimeout(vigia);
-    vigia = setTimeout(function () { if (ligado && !tocando) dizer('Toque no play do vídeo'); }, 7000);
+    vigia = setTimeout(function () {
+      if (!ligado || tocando) return;
+      if (player.getPlayerState() !== 3) { dizer('Toque no play do vídeo'); return; }
+      // internet lenta: espera mais um pouco e, se não sair, tenta a próxima
+      dizer('Carregando…');
+      vigia = setTimeout(function () { if (ligado && !tocando) aoFalhar(); }, 20000);
+    }, 7000);
   }
   function proxima() { falhas = 0; tocar(atual + 1); }
   function aoMudar(ev) {
