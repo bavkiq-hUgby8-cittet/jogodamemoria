@@ -1,8 +1,8 @@
 <!DOCTYPE html><html lang="pt-BR"><meta charset="utf-8"><meta name="robots" content="noindex"><title>Ensaio</title>
 <style>*{margin:0}body{background:#222;overflow:hidden}iframe{border:0;display:block}#tv{width:100vw;height:100vh}#cels{position:absolute;left:0;top:100vh;display:flex}#cels iframe{width:390px;height:800px}body.cel #cels{top:0;z-index:2;gap:12px;padding:10px;background:#222}#s{position:fixed;left:0;bottom:0;z-index:9;font:12px monospace;color:#8f8;background:#000a}</style>
-<iframe id="tv" src="tv.html" allow="autoplay; encrypted-media"></iframe><div id="cels"></div><pre id="s"></pre>
+<iframe id="tv" allow="autoplay; encrypted-media"></iframe><div id="cels"></div><pre id="s"></pre>
 <script src="figuras.js"></script>
-<script>
+<script>document.getElementById("tv").src="tv.html?x="+Date.now();
 var Q=new URLSearchParams(location.search),nivel=Q.get('nivel')||'medio',gente=+(Q.get('gente')||4),cena=Q.get('cena')||'jogo',sabe=+(Q.get('sabe')||.6),empate=Q.get('empate');
 if(Q.has('cel'))document.body.classList.add('cel');
 var $=function(f,s){return f.contentDocument.querySelector(s)},dorme=function(m){return new Promise(function(r){setTimeout(r,m)})},cels=[],erros=[];
@@ -21,7 +21,7 @@ async function correr(){
   if(cena==='config'){diz('config');return}
   $(tv,'#nome-partida').value='Memória da Virada';$(tv,'#btn-criar').click();
   var link=await ate(function(){return $(tv,'.link-partida').value});var id=new URL(link).searchParams.get('partida');
-  for(var i=0;i<gente;i++){var f=document.createElement('iframe');f.src='jogador.html?partida='+id;document.getElementById('cels').appendChild(f);cels.push(f);
+  for(var i=0;i<gente;i++){var f=document.createElement('iframe');f.src='jogador.html?partida='+id+"&x="+Date.now();document.getElementById('cels').appendChild(f);cels.push(f);
     await ate(function(){return $(f,'#tela-cadastro.ativa')});escuta(f.contentWindow,'cel'+i);
     if(cena==='cadastro'&&i===0)return;
     if(!(Q.has('semfoto')&&i===gente-1)){entrega(f,'#input-galeria',[await arquivo(GENTE[i].foto,i)]);await ate(function(){return $(f,'#foto-preview img')})}
