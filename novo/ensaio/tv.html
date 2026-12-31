@@ -13,8 +13,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;600;700;800&family=Unbounded:wght@600;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/base.css?v=20261231a">
-  <link rel="stylesheet" href="css/tv.css?v=20261231a">
+  <link rel="stylesheet" href="css/base.css?v=20261231201118">
+  <link rel="stylesheet" href="css/tv.css?v=20261231201118">
 </head>
 <body>
   <div class="cenario" aria-hidden="true"><div class="mural"></div><div class="varal" id="varal"></div></div>
@@ -33,7 +33,7 @@
         <h2 class="titulo" id="t-criar">Criar nova partida</h2>
         <div class="upload-zone" id="upload-zone" role="button" tabindex="0" aria-label="Selecionar fotos das cartas" onclick="document.getElementById('input-fotos').click()">
           <strong>Escolha as fotos das cartas</strong>
-          <span>Arraste para cá ou clique. <b id="upload-dica">Mínimo 8 fotos para o nível fácil</b></span>
+          <span><b id="upload-dica">Arraste ou clique. Mínimo 8 para o nível fácil</b></span>
         </div>
         <input type="file" id="input-fotos" multiple accept="image/*" hidden>
         <div class="fotos-container" id="fotos-container"><div class="fotos-grid" id="fotos-grid"></div></div>
@@ -114,7 +114,7 @@
 
   <!-- DJ ZITO: um player só para todas as telas -->
   <section class="dj" id="dj" aria-label="Músicas do DJ Zito">
-    <div class="dj-tela"><div id="dj-video"></div></div>
+    <div class="dj-tela"><div id="dj-video"></div><button type="button" class="dj-capa" id="dj-capa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg><span>DJ Zito</span></button></div>
     <div class="dj-mesa">
       <button type="button" class="dj-chave" id="dj-chave" role="switch" aria-checked="true"><i></i><span>DJ Zito</span></button>
       <p class="dj-faixa" id="dj-faixa" aria-live="off"></p>
@@ -144,9 +144,9 @@
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
   <noscript><p class="banner-erro">Ative o JavaScript para usar o jogo.</p></noscript>
   <script src="vendor/qrcode.min.js"></script>
-  <script src="js/comum.js?v=20261231a"></script>
-  <script src="js/festa.js?v=20261231a"></script>
-  <script src="js/dj.js?v=20261231a"></script>
-  <script src="js/operador.js?v=20261231a"></script>
+  <script src="js/comum.js?v=20261231201118"></script>
+  <script src="js/festa.js?v=20261231201118"></script>
+  <script src="js/dj.js?v=20261231201118"></script>
+  <script src="js/operador.js?v=20261231201118"></script>
 </body>
 </html>

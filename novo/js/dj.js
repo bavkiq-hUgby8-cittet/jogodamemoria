@@ -48,7 +48,7 @@
   function aoMudar(ev) {
     var S = global.YT.PlayerState;
     tocando = ev.data === S.PLAYING;
-    if (tocando) { falhas = 0; clearTimeout(vigia); dizer(FAIXAS[atual][1]); aplicarVolume(); if (!ligado) player.pauseVideo(); }
+    if (tocando) { falhas = 0; el.caixa.classList.add('tocou'); clearTimeout(vigia); dizer(FAIXAS[atual][1]); aplicarVolume(); if (!ligado) player.pauseVideo(); }
     if (ev.data === S.ENDED && ligado) tocar(atual + 1);
     pintar();
   }
@@ -124,6 +124,7 @@
     }
     el.chave.addEventListener('click', function () { if (ligado) desligar(); else ligar(); });
     el.pausa.addEventListener('click', function () { if (!pronto) return; if (tocando) player.pauseVideo(); else player.playVideo(); });
+    document.getElementById('dj-capa').addEventListener('click', function () { if (!tocado) ligar(); else if (pronto) player.playVideo(); });
     el.prox.addEventListener('click', proxima);
     el.vol.addEventListener('input', function () {
       volume = parseInt(el.vol.value, 10) || 0; baixo = false; aplicarVolume();

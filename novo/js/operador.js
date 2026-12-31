@@ -62,10 +62,11 @@
     document.getElementById('fotos-count').textContent = String(count);
     document.getElementById('upload-dica').textContent = enviandoFotos > 0
       ? 'Enviando ' + enviandoFotos + ' foto' + (enviandoFotos > 1 ? 's' : '') + '…'
-      : 'Mínimo ' + nivel.pares + ' fotos para o nível ' + nivel.nome;
+      : 'Arraste ou clique. Mínimo ' + nivel.pares + ' para o nível ' + nivel.nome;
     botao.disabled = enviandoFotos > 0 || count < nivel.pares;
     botao.textContent = enviandoFotos > 0 ? 'Enviando fotos…' : 'Criar partida';
     // azulejos vazios mostram quantas fotos ainda faltam
+    grade.className = 'fotos-grid ' + nivelSelecionado;
     grade.querySelectorAll('.foto-vaga').forEach(function (v) { v.remove(); });
     var faltam = nivel.pares - grade.querySelectorAll('.foto-preview').length;
     for (var i = 0; i < faltam; i++) {
