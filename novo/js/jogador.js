@@ -619,7 +619,7 @@
     var fotos = document.getElementById('fim-foto');
     fotos.replaceChildren();
     fotos.classList.toggle('varias', ganhou.length > 1);
-    ganhou.slice(0, 3).forEach(function (l) {
+    ganhou.sort(function (a, b) { return (b === eu) - (a === eu); }).slice(0, 3).forEach(function (l) {
       var quadro = document.createElement('div');
       quadro.innerHTML = COROA;
       quadro.appendChild(Memoria.fotoDe(l.jogador, ''));
