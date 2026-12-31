@@ -104,7 +104,8 @@ input[type=range] { width: 100%; accent-color: var(--ouro); }
 .tabuleiro.medio { --col: 6; }
 .tabuleiro.dificil { --col: 6; --lin: 6; --vao: .7rem; }
 @keyframes balanco { 0%, 100% { transform: rotateX(9deg) rotateY(-3.5deg); } 50% { transform: rotateX(6deg) rotateY(3.5deg); } }
-.tabuleiro .carta { --raio: .9rem; --grosso: .5rem; transition: transform .5s cubic-bezier(.3, 1.3, .5, 1); animation: chegar .7s cubic-bezier(.25, 1.2, .4, 1) backwards; animation-delay: calc(var(--i, 0) * 28ms); transform-style: preserve-3d; }
+.tabuleiro .carta { --raio: .9rem; --grosso: .5rem; transition: transform .5s cubic-bezier(.3, 1.3, .5, 1); transform-style: preserve-3d; }
+.tabuleiro .carta.chegando { animation: chegar .7s cubic-bezier(.25, 1.2, .4, 1) backwards; animation-delay: calc(var(--i, 0) * 28ms); }
 @keyframes chegar { from { transform: translateZ(40rem) rotateX(50deg) rotateZ(-20deg); opacity: 0; } }
 .tabuleiro .carta.virada:not(.encontrada) { transform: translateZ(5rem); z-index: 3; }
 .tabuleiro .carta-verso::after { content: ''; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 38%, rgba(255, 255, 255, .75) 50%, transparent 62%) 0 0 / 300% 100%; background-position: 130% 0; animation: reflexo 9s ease-in-out infinite; animation-delay: calc(var(--d, 0) * .12s + 1.5s); }

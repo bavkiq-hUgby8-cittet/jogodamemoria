@@ -693,7 +693,8 @@
       tab.posicoes.forEach(function (cartaId, idx) {
         var carta = tab.cartas[cartaId] || {};
         var div = document.createElement('div');
-        div.className = 'carta';
+        div.className = 'carta chegando';
+        setTimeout(function () { div.classList.remove('chegando'); }, 800 + idx * 28);
         div.dataset.posicao = String(idx);
         div.dataset.carta = cartaId;
         div.style.setProperty('--i', idx);
