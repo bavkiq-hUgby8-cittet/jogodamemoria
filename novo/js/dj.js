@@ -48,7 +48,7 @@
   function aoMudar(ev) {
     var S = global.YT.PlayerState;
     tocando = ev.data === S.PLAYING;
-    if (tocando) { falhas = 0; el.caixa.classList.add('tocou'); clearTimeout(vigia); dizer(FAIXAS[atual][1]); aplicarVolume(); if (!ligado) player.pauseVideo(); }
+    if (tocando) { falhas = 0; clearTimeout(vigia); dizer(FAIXAS[atual][1]); aplicarVolume(); if (!ligado) player.pauseVideo(); }
     if (ev.data === S.ENDED && ligado) tocar(atual + 1);
     pintar();
   }
@@ -72,7 +72,7 @@
         width: '100%', height: '100%', videoId: FAIXAS[atual][0],
         playerVars: { autoplay: 1, controls: 1, rel: 0, playsinline: 1, iv_load_policy: 3, origin: location.origin },
         events: {
-          onReady: function () { pronto = true; aplicarVolume(); if (ligado) tocar(atual); },
+          onReady: function () { pronto = true; el.caixa.classList.add('tocou'); aplicarVolume(); if (ligado) tocar(atual); },
           onStateChange: aoMudar, onError: aoFalhar
         }
       });
