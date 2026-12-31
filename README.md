@@ -8,9 +8,16 @@ Publicado no GitHub Pages: `https://bavkiq-hugby8-cittet.github.io/jogodamemoria
 
 - `index.html` — painel do operador (TV ou computador)
 - `jogador.html` — tela do jogador (celular)
-- `comum.js` — Firebase, fotos, regras da partida e utilidades
-- `operador.js` — lógica do telão
-- `jogador.js` — lógica do celular
+- `css/`, `img/`, `vendor/` — visual e o gerador do QR code
+- `js/comum.js` — Firebase, fotos, regras da partida e utilidades
+- `js/operador.js` — lógica do telão; `js/jogador.js` — lógica do celular
+- `js/foto.js` — a foto do par bem grande na TV; `js/festa.js` — fogos, confete e sons; `js/dj.js` — músicas do DJ Zito (YouTube)
+- `novo/` — cópia da mesma versão, no endereço em que ela foi mostrada primeiro
+- `antiga/` — versão anterior, que abre em `/jogodamemoria/antiga/`
+
+Versão nova no ar desde 31/12/2026. Para voltar: copie os cinco arquivos de `antiga/` para a raiz e publique. O banco é o mesmo nas duas.
+
+A foto grande fica guardada só no navegador onde ela foi escolhida (até 200 fotos). No banco vai a versão pequena, como antes.
 
 ## Como jogar
 
@@ -18,7 +25,7 @@ Publicado no GitHub Pages: `https://bavkiq-hugby8-cittet.github.io/jogodamemoria
 
 1. Abra `index.html`.
 2. Carregue pelo menos 8 fotos (ou reaproveite as que ainda abrirem).
-3. Escolha o nível, o tempo de cada jogada e o nome. Se o nome ficar vazio, a partida se chama **Memória Natal 2026**.
+3. Escolha o nível, o tempo de cada jogada e o nome. Se o nome ficar vazio, a partida se chama **Jogo da Memória**.
 4. Toque em **Criar partida** e mostre o QR code. O link também pode ser copiado.
 5. Quando todo mundo entrar, toque em **Iniciar**.
 
