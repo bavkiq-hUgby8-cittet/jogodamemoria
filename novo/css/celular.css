@@ -90,7 +90,7 @@ body { font-family: var(--texto); font-weight: 500; color: var(--louca); backgro
 @keyframes aviso { 0% { opacity: 0; transform: scale(1.12); } 12%, 78% { opacity: 1; transform: none; } 100% { opacity: 0; } }
 
 .festa { position: relative; display: grid; justify-items: center; gap: .8rem; text-align: center; padding-top: 2.6rem; isolation: isolate; }
-.festa::before { content: ''; position: absolute; z-index: -1; left: 50%; top: 8.5rem; width: 46rem; height: 46rem; margin: -23rem 0 0 -23rem; background: repeating-conic-gradient(rgba(255, 180, 46, .24) 0 9deg, transparent 9deg 24deg); -webkit-mask-image: radial-gradient(circle, #000 10%, transparent 52%); mask-image: radial-gradient(circle, #000 10%, transparent 52%); animation: roda 40s linear infinite; }
+.festa::before { pointer-events: none; content: ''; position: absolute; z-index: -1; left: 50%; top: 8.5rem; width: 46rem; height: 46rem; margin: -23rem 0 0 -23rem; background: repeating-conic-gradient(rgba(255, 180, 46, .24) 0 9deg, transparent 9deg 24deg); -webkit-mask-image: radial-gradient(circle, #000 10%, transparent 52%); mask-image: radial-gradient(circle, #000 10%, transparent 52%); animation: roda 40s linear infinite; }
 @keyframes roda { to { transform: rotate(360deg); } }
 .festa-foto { display: flex; justify-content: center; gap: .8rem; perspective: 40rem; }
 .festa-foto div { position: relative; width: 11.5rem; aspect-ratio: 1; animation: exibir 6s ease-in-out infinite; }
