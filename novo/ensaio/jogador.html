@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <base href="../">
+  <meta name="robots" content="noindex">
+  <script src="ensaio/falso.js"></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0c3178">
+  <meta name="description" content="Entre no Jogo da Memória pelo celular.">
+  <title>Jogo da Memória</title>
+  <link rel="icon" href="img/azulejo.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;600;700;800&family=Unbounded:wght@600;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/base.css?v=20261231210258">
+  <link rel="stylesheet" href="css/celular.css?v=20261231210258">
+</head>
+<body>
+  <div id="status-conexao" class="status-conexao" hidden>Conexão instável. Tentando reconectar…</div>
+  <div id="anuncio" class="sr-only" aria-live="polite"></div>
+
+  <main id="tela-carregando" class="tela meio ativa"><div class="loader"></div></main>
+
+  <main id="tela-erro" class="tela meio">
+    <h1 class="marca" id="erro-titulo">Partida não encontrada</h1>
+    <p class="texto" id="erro-texto">Verifique se o QR code está correto ou peça ao operador para gerar um novo.</p>
+    <button type="button" class="btn-ouro" onclick="window.location.reload()">Tentar novamente</button>
+  </main>
+
+  <main id="tela-cadastro" class="tela">
+    <header><h1 class="marca">Jogo da Memória</h1><p class="partida" id="partida-nome">Carregando…</p></header>
+    <div class="foto-upload">
+      <div class="foto-preview" id="foto-preview"><span class="placeholder">Sua foto</span></div>
+      <div class="foto-btns">
+        <button type="button" class="btn-foto" id="btn-camera">Tirar foto</button>
+        <button type="button" class="btn-foto" id="btn-galeria">Galeria</button>
+        <span>A foto é opcional</span>
+      </div>
+      <input type="file" id="input-camera" accept="image/*" capture="user" hidden>
+      <input type="file" id="input-galeria" accept="image/*" hidden>
+    </div>
+    <label class="campo" for="input-nome">Seu nome
+      <input type="text" id="input-nome" placeholder="Digite seu nome" maxlength="30" autocomplete="nickname" enterkeyhint="done"></label>
+    <div class="pe">
+      <p class="vagas" id="vagas-info">Carregando vagas…</p>
+      <button type="button" class="btn-ouro" id="btn-entrar" disabled>Entrar no jogo</button>
+    </div>
+  </main>
+
+  <main id="tela-aguardando" class="tela">
+    <header><h1 class="marca">Você está no jogo!</h1><p class="partida" id="partida-nome-2"></p></header>
+    <p class="texto esperando"><span class="loader"></span>Aguardando início. A partida começa pela TV.</p>
+    <div class="jogadores-prontos" id="jogadores-prontos"></div>
+    <div class="partida-info-box" id="partida-info-box"></div>
+  </main>
+
+  <main id="tela-vez-outro" class="tela">
+    <section class="vez-jogador-card" id="vez-jogador-card" aria-label="Vez de"></section>
+    <section class="placar"><h2>Placar atual</h2><div id="placar-lista"></div></section>
+    <p class="texto fim-linha">Guarde na memória o que aparece na TV. Já já é você.</p>
+  </main>
+
+  <main id="tela-jogando" class="tela">
+    <div class="jogo-header">
+      <span class="jogo-sua-vez">Sua vez!</span>
+      <span class="jogo-pares"><span id="meus-pares">0</span> <small id="meus-pares-rotulo">pares</small></span>
+      <span class="jogo-timer" id="jogo-timer">10</span>
+    </div>
+    <div class="barra"><i id="barra-tempo"></i></div>
+    <div class="tabuleiro-container"><div class="tabuleiro" id="tabuleiro"></div></div>
+    <div class="cartas-info"><span id="cartas-dica">Toque em 2 cartas para virar</span><strong><span id="cartas-viradas-count">0</span>/2</strong></div>
+  </main>
+
+  <main id="tela-fim" class="tela">
+    <section class="festa" id="festa">
+      <div class="festa-foto" id="fim-foto"></div>
+      <h1 class="fim-titulo" id="fim-titulo">Fim de jogo!</h1>
+      <p class="fim-posicao"><span id="fim-posicao"></span> <span id="fim-pares"></span></p>
+    </section>
+    <section class="placar"><h2>Ranking</h2><div id="ranking-final"></div></section>
+    <div class="pe">
+      <p class="texto">Se o operador começar de novo, você entra na hora.</p>
+      <button type="button" class="btn-claro" id="btn-sair">Sair da partida</button>
+    </div>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <noscript><p class="banner-erro">Ative o JavaScript para jogar.</p></noscript>
+  <script src="js/comum.js?v=20261231210258"></script>
+  <script src="js/festa.js?v=20261231210258"></script>
+  <script src="js/jogador.js?v=20261231210258"></script>
+</body>
+</html>

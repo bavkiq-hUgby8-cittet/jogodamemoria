@@ -151,7 +151,6 @@ input[type=range] { width: 100%; accent-color: var(--ouro); }
 @keyframes salto { 40% { transform: scale(1.7); } }
 .mais-um { position: absolute; right: 3.6rem; top: 0; font-family: var(--titulo); font-weight: 800; font-size: 1.7rem; color: var(--mata); animation: subir 1.3s ease-out forwards; pointer-events: none; }
 @keyframes subir { from { transform: translateY(1.2rem) scale(.5); opacity: 0; } 30% { opacity: 1; transform: translateY(.2rem) scale(1.15); } to { transform: translateY(-1.8rem); opacity: 0; } }
-.voando { position: fixed; z-index: 50; object-fit: cover; border-radius: .7rem; border: .3rem solid var(--ouro); box-shadow: 0 1rem 2.4rem rgba(2, 10, 30, .6); pointer-events: none; }
 
 .stats { flex: none; display: grid; grid-template-columns: repeat(4, auto); justify-content: space-between; padding: 0 .6rem; }
 .stats div { display: flex; flex-direction: column; }
@@ -282,3 +281,21 @@ input[type=range] { width: 100%; accent-color: var(--ouro); }
   .podio-quadro { width: 80%; } .coroa { width: 5rem; margin-left: -2.5rem; top: -3rem; }
   .abertura .giro { width: 16rem; }
 }
+
+/* ---------- a foto do par, bem grande ---------- */
+.foto-grande { position: fixed; inset: 0; z-index: 65; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.6vh; padding: 2vh 0 3.4vh; cursor: pointer; }
+.foto-grande::before { content: ''; position: absolute; inset: 0; background: radial-gradient(75% 85% at 50% 44%, rgba(21, 70, 160, .97), rgba(6, 27, 69, .98) 75%); animation: surge .4s ease; }
+@keyframes surge { from { opacity: 0; } }
+/* a foto sempre inteira, em pé ou deitada, no maior tamanho que couber */
+.fg-quadro { --r: 1; position: relative; flex: none; width: min(94vw, 79vh * var(--r)); aspect-ratio: var(--r); padding: .7vh; border-radius: 1.6vh; background: linear-gradient(145deg, var(--ouro-2), var(--ouro) 60%, #e08a00); box-shadow: 0 1vh 0 #a86400, 0 3vh 6vh rgba(2, 10, 30, .6); }
+.fg-quadro img { width: 100%; height: 100%; object-fit: contain; display: block; border-radius: 1vh; background: var(--louca); }
+.fg-legenda { position: relative; flex: none; display: flex; align-items: center; gap: 1.6vh; margin-top: 1.4vh; font-size: 4.2vh; font-weight: 700; line-height: 1.1; animation: legenda .5s .25s cubic-bezier(.3, 1.3, .5, 1) backwards; }
+@keyframes legenda { from { transform: translateY(6vh); opacity: 0; } }
+.fg-legenda strong { font-family: var(--titulo); font-weight: 800; color: var(--ouro); overflow-wrap: anywhere; }
+.fg-rosto { width: 8.4vh; height: 8.4vh; flex: none; object-fit: cover; border-radius: 1.4vh; border: .5vh solid var(--louca); }
+.fg-pular { position: absolute; right: 2.4vw; bottom: 2.6vh; font-size: 2vh; font-weight: 600; color: var(--suave); }
+.fg-tempo { position: absolute; left: 0; bottom: 0; width: 100%; height: .8vh; background: var(--ouro); transform-origin: left; animation: escoar linear forwards; }
+@keyframes escoar { to { transform: scaleX(0); } }
+.foto-grande.saindo { pointer-events: none; }
+.foto-grande.saindo::before, .foto-grande.saindo > :not(.fg-quadro) { opacity: 0; animation: none; transition: opacity .35s ease; }
+@media (max-width: 60rem) and (orientation: portrait) { .fg-legenda { font-size: 2.6vh; padding: 0 4vw; } .fg-pular { display: none; } }

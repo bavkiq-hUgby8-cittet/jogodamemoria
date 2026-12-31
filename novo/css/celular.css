@@ -109,3 +109,6 @@ body { overflow-x: hidden; }
   #tela-jogando { max-width: none; }
   .tabuleiro { height: 100%; }
 }
+/* a foto do par está na TV: o tabuleiro espera */
+.tabuleiro .carta { transition: transform .1s, opacity .25s; }
+.tabuleiro.pausado .carta { opacity: .4; pointer-events: none; }

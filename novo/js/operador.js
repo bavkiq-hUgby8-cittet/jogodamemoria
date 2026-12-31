@@ -35,6 +35,8 @@
   var jaListou = false;
   var viradasAntes = 0;
   var fimAgendado = null;
+  var FOTO_MS = 5000;
+  var foto = null; // a foto grande aberta: { ts, ate, tela, fila }
 
   function mostrarBanner(texto) {
     var banner = document.getElementById('banner-erro');
@@ -122,7 +124,8 @@
       grade.insertBefore(preview, grade.querySelector('.foto-vaga'));
       atualizarContador();
       try {
-        var guardada = await Memoria.guardarFoto(storage, file, 'memorias', 480, 640);
+        var guardada = await Memoria.guardarFoto(storage, file, 'memorias', 640, 640);
+        await FotoGrande.guardar(guardada.url, file);
         if (guardada.embutida && !avisoStorageMostrado) {
           avisoStorageMostrado = true;
           var aviso = document.getElementById('aviso-storage');
@@ -583,6 +586,7 @@
     relogio = null;
     clearTimeout(fimAgendado);
     Festa.parar();
+    if (foto) { foto.tela.destruir(); foto = null; }
     viradasAntes = 0;
     estado = {
       partida: null,
@@ -620,8 +624,11 @@
       if (partida.finalizada) {
         if (!estado.fimMostrado) {
           estado.fimMostrado = true;
-          // deixa a TV mostrar o último par antes da festa
-          fimAgendado = setTimeout(function () { mostrarFimDeJogo(partidaId); }, estado.tabuleiro ? 2300 : 0);
+          // a foto do último par aparece inteira antes da festa
+          fimAgendado = setTimeout(function () {
+            depoisDaFoto(function () { fimAgendado = setTimeout(function () { mostrarFimDeJogo(partidaId); }, 900); });
+          }, estado.tabuleiro ? 1400 : 0);
+          pararTempo();
         }
       } else {
         estado.fimMostrado = false;
@@ -645,6 +652,7 @@
     var aoJogada = function (snap) {
       estado.jogada = snap.val();
       aplicarViradas();
+      pararTempo();
       vigiarTempo();
     };
     jogadaRef.on('value', aoJogada);
@@ -769,7 +777,7 @@
     var timer = document.getElementById('vez-timer');
     if (!timer || !estado.partida || !estado.jogada) return;
     var total = estado.partida.tempoPorJogada || 10;
-    var restante = Memoria.tempoRestante(estado.jogada, total);
+    var restante = Math.min(total, Memoria.tempoRestante(estado.jogada, total));
     timer.textContent = String(restante);
     timer.parentNode.classList.toggle('baixo', restante <= 3);
     timer.parentNode.querySelector('.anda').style.strokeDashoffset = String(100 - 100 * restante / total);
@@ -802,7 +810,7 @@
       item.querySelector('.ranking-pares').textContent = String(linha.pares);
       item.querySelector('.ranking-fichas').innerHTML = '<i></i>'.repeat(linha.pares);
       item.classList.toggle('lider', linha.lugar === 1 && linha.pares > 0);
-      if (linha.pares > Number(item.dataset.pares)) comemorarNoPlacar(item);
+      if (linha.pares > Number(item.dataset.pares)) depoisDaFoto(function () { comemorarNoPlacar(item); });
       item.dataset.pares = String(linha.pares);
     });
     if (!Memoria.prefereMenosMovimento()) {
@@ -825,31 +833,80 @@
     setTimeout(function () { mais.remove(); item.classList.remove('marcou'); }, 1600);
   }
 
-  // as duas fotos do par saem do tabuleiro e pousam na linha de quem acertou
-  function voarParaPlacar(posicoes, jogadorId) {
-    if (Memoria.prefereMenosMovimento()) return;
-    var linha = document.querySelector('#ranking-lista [data-id="' + jogadorId + '"] .ranking-foto');
-    if (!linha) return;
-    var alvo = linha.getBoundingClientRect();
-    posicoes.forEach(function (pos, i) {
-      var foto = document.querySelector('#tabuleiro .carta[data-posicao="' + pos + '"] img');
-      if (!foto) return;
-      var r = foto.getBoundingClientRect();
-      var c = document.createElement('img');
-      c.src = foto.src;
-      c.alt = '';
-      c.className = 'voando';
-      c.style.cssText = 'left:' + r.left + 'px;top:' + r.top + 'px;width:' + r.width + 'px;height:' + r.height + 'px';
-      document.body.appendChild(c);
-      var dx = alvo.left + alvo.width / 2 - r.left - r.width / 2, dy = alvo.top + alvo.height / 2 - r.top - r.height / 2;
-      var fim = c.animate([
-        { transform: 'none', opacity: 1 },
-        { transform: 'scale(1.3) rotate(' + (i ? 5 : -5) + 'deg)', opacity: 1, offset: .35 },
-        { transform: 'translate(' + dx + 'px,' + dy + 'px) scale(' + alvo.width / r.width + ')', opacity: .9 }
-      ], { duration: 1150, delay: i * 90, easing: 'cubic-bezier(.45, 0, .3, 1)' });
-      fim.onfinish = function () { c.remove(); };
-      setTimeout(function () { c.remove(); }, 1600);
+  /* ---------- a foto do par, bem grande ---------- */
+  function depoisDaFoto(fn) { if (foto) foto.fila.push(fn); else fn(); }
+
+  function abrirFoto(posicoes, jogadorId, ts) {
+    var img = document.querySelector('#tabuleiro .carta[data-posicao="' + posicoes[0] + '"] img');
+    if (!img || !img.naturalWidth) return false;
+    if (foto) foto.tela.destruir();
+    var fila = foto ? foto.fila : [];
+    var esta = foto = { ts: ts, ate: Date.now() + FOTO_MS, fila: fila, parando: false };
+    esta.tela = FotoGrande.abrir({
+      src: img.src,
+      de: img,
+      jogador: estado.jogadores[jogadorId] || {},
+      ms: FOTO_MS,
+      para: function () { return document.querySelector('#ranking-lista [data-id="' + jogadorId + '"] .ranking-foto'); },
+      aoFechar: function (pulou) {
+        if (foto !== esta) return;
+        foto = null;
+        if (pulou) soltarTempo(esta.ts);
+        setTimeout(function () {
+          Festa.confete({ x: .84, y: .4, quantos: 40 });
+          esta.fila.forEach(function (fn) { fn(); });
+        }, Memoria.prefereMenosMovimento() ? 0 : 480);
+      }
     });
+    pararTempo();
+    return true;
+  }
+
+  // O tempo da próxima jogada só começa a correr quando a foto fecha. Quem empurra o início é a TV:
+  // assim vale também para um celular aberto na versão antiga, que só conhece "inicioJogada".
+  async function pararTempo() {
+    var esta = foto;
+    if (!esta || esta.parando || !partidaAtualId) return;
+    function serve(j) {
+      if (!j || j.foto === esta.ts) return false;
+      if (j.encerrada) return j.encerrada === 'resolvida' && !!(estado.partida && estado.partida.finalizada);
+      return !Memoria.comoLista(j.cartasViradas).length;
+    }
+    var jogada = estado.jogada;
+    // alguém já virou outra carta: a foto sai da frente
+    if (jogada && !jogada.encerrada && Memoria.comoLista(jogada.cartasViradas).length === 1) { esta.tela.fechar(false); return; }
+    if (!serve(jogada)) return;
+    esta.parando = true;
+    try {
+      await database.ref('jogada_atual/' + partidaAtualId).transaction(function (atual) {
+        if (atual == null) return atual;
+        if (!serve(atual) || foto !== esta) return;
+        var falta = Math.max(0, esta.ate - Date.now());
+        atual.foto = esta.ts;
+        atual.fotoMs = falta;
+        if (!atual.encerrada) atual.inicioJogada = Date.now() + falta;
+        return atual;
+      });
+    } catch (error) {
+      console.error(error);
+    } finally {
+      esta.parando = false;
+    }
+  }
+
+  async function soltarTempo(ts) {
+    if (!partidaAtualId) return;
+    try {
+      await database.ref('jogada_atual/' + partidaAtualId).transaction(function (atual) {
+        if (atual == null) return atual;
+        if (atual.foto !== ts || !atual.fotoMs) return;
+        atual.fotoMs = 0;
+        if (!atual.encerrada && !Memoria.comoLista(atual.cartasViradas).length) atual.inicioJogada = Math.min(atual.inicioJogada, Date.now());
+        return atual;
+      });
+    } catch (error) {
+      console.error(error);
+    }
   }
 
   function destacarRanking(jogadorId) {
@@ -862,11 +919,13 @@
     var container = document.getElementById('ultima-jogada');
     if (!container) return;
     if (!ultima) {
+      estado.ultimaChave = '';
       container.className = 'ultima-jogada';
       container.textContent = '';
       return;
     }
     var chave = String(ultima.timestamp || '') + ':' + (ultima.tipo || '');
+    var primeira = estado.ultimaChave === null;
     var nova = chave !== estado.ultimaChave;
     estado.ultimaChave = chave;
     var jogador = estado.jogadores[ultima.jogador];
@@ -876,8 +935,8 @@
     else if (ultima.tipo === 'tempo') container.textContent = nome + ' ficou sem tempo';
     else container.textContent = nome + ' errou';
 
-    var recente = ultima.timestamp && (Date.now() - ultima.timestamp) < 8000;
-    if (!nova || !recente) return;
+    // ao abrir a tela, a última jogada é história; daí em diante, toda jogada nova conta
+    if (!nova || primeira) return;
     void container.offsetWidth;
     container.classList.add('nova');
     var posicoes = Memoria.comoLista(ultima.posicoes);
@@ -892,10 +951,7 @@
       carta.classList.add('segura', acerto ? 'acertou' : 'errou');
       setTimeout(function () { carta.classList.remove('acertou', 'errou', 'segura'); aplicarViradas(); }, acerto ? 1000 : 900);
     });
-    if (acerto) {
-      voarParaPlacar(posicoes, ultima.jogador);
-      Festa.confete({ x: .36, y: .55, quantos: 60 });
-    }
+    if (acerto && !abrirFoto(posicoes, ultima.jogador, ultima.timestamp)) Festa.confete({ x: .36, y: .55, quantos: 60 });
   }
 
   async function vigiarTempo() {
@@ -1157,6 +1213,7 @@
       await database.ref('tabuleiro').remove();
       await database.ref('jogada_atual').remove();
       await database.ref('ultima_jogada').remove();
+      FotoGrande.limpar();
       Memoria.mostrarToast('Tudo foi resetado.');
       voltarConfig();
     } catch (error) {

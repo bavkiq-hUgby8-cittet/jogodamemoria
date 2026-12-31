@@ -23,6 +23,11 @@
   var paresAntes = {};
   var paresMarcou = {};
   var fimAgendado = null;
+  var fimEm = 0;
+  // enquanto a foto do par está grande na TV, ninguém vira carta
+  var fotoChave = null;
+  var fotoAte = 0;
+  var soltaEm = null;
 
   function mostrarErro(titulo, texto) {
     document.getElementById('erro-titulo').textContent = titulo;
@@ -171,6 +176,7 @@
     var jogadaRef = database.ref('jogada_atual/' + partidaId);
     var aoJogada = function (snap) {
       jogadaAtual = snap.val();
+      notarFoto();
       if (minhaVez()) {
         aplicarViradas();
         atualizarCartasViradasDisplay(Memoria.comoLista(jogadaAtual && jogadaAtual.cartasViradas).length);
@@ -206,17 +212,49 @@
     if (!meuJogadorId) return;
     if (partida.finalizada) {
       // quem fez o último par vê o acerto antes da festa
-      if (!fimAgendado) fimAgendado = setTimeout(mostrarFimDeJogo, 2300);
+      if (!fimEm) { fimEm = Date.now() + 2300; agendarFim(); }
       return;
     }
     clearTimeout(fimAgendado);
-    fimAgendado = null;
+    fimEm = 0;
     fimMostrado = false;
     if (partida.jogando) verificarVez();
     else {
       mostrarTela('tela-aguardando');
       atualizarInfoPartida();
     }
+  }
+
+  // a festa do celular espera a foto do último par sair da TV e o nome de quem ganhou aparecer lá
+  function agendarFim() {
+    if (!fimEm || fimMostrado) return;
+    clearTimeout(fimAgendado);
+    var quando = jogadaAtual && jogadaAtual.foto && jogadaAtual.encerrada ? Math.max(fimEm, fotoAte + 4000) : fimEm;
+    fimAgendado = setTimeout(mostrarFimDeJogo, Math.max(0, quando - Date.now()));
+  }
+
+  function notarFoto() {
+    var j = jogadaAtual;
+    var chave = j && j.foto ? j.foto + ':' + j.fotoMs : '';
+    var primeira = fotoChave === null;
+    if (chave === fotoChave) return;
+    fotoChave = chave;
+    if (!chave || primeira) return; // ao abrir a página, a foto já passou
+    // conta a partir de agora, para não depender do relógio da TV
+    fotoAte = Date.now() + Math.min(j.fotoMs || 0, 8000);
+    if (!j.encerrada) fotoAte = Math.min(fotoAte, j.inicioJogada || 0);
+    clearTimeout(soltaEm);
+    soltaEm = setTimeout(pintarTrava, Math.max(0, fotoAte - Date.now()) + 20);
+    pintarTrava();
+    agendarFim();
+  }
+
+  function travado() { return Date.now() < fotoAte; }
+
+  function pintarTrava() {
+    document.getElementById('tabuleiro').classList.toggle('pausado', travado());
+    atualizarCartasViradasDisplay(Memoria.comoLista(jogadaAtual && jogadaAtual.cartasViradas).length);
+    atualizarTextoTimer();
   }
 
   function minhaVez() {
@@ -321,7 +359,7 @@
   function atualizarTextoTimer() {
     if (!partidaAtual || !jogadaAtual) return;
     var total = partidaAtual.tempoPorJogada || 10;
-    var restante = Memoria.tempoRestante(jogadaAtual, total);
+    var restante = Math.min(total, Memoria.tempoRestante(jogadaAtual, total));
     ['jogo-timer', 'vez-timer-outro'].forEach(function (id) {
       var el = document.getElementById(id);
       if (!el) return;
@@ -342,7 +380,7 @@
     var assinatura = assinaturaTabuleiro();
     if (container.dataset.assinatura !== assinatura) {
       container.dataset.assinatura = assinatura;
-      container.className = 'tabuleiro ' + (partidaAtual.nivel || 'facil');
+      container.className = 'tabuleiro ' + (partidaAtual.nivel || 'facil') + (travado() ? ' pausado' : '');
       container.replaceChildren();
       tabuleiroAtual.posicoes.forEach(function (cartaId, idx) {
         var carta = tabuleiroAtual.cartas[cartaId];
@@ -412,13 +450,14 @@
     var dica = document.getElementById('cartas-dica');
     if (numero) numero.textContent = String(Math.min(count, 2));
     if (!dica) return;
-    if (count <= 0) dica.textContent = 'Toque em 2 cartas para virar';
+    if (travado()) dica.textContent = 'Olhe a foto na TV!';
+    else if (count <= 0) dica.textContent = 'Toque em 2 cartas para virar';
     else if (count === 1) dica.textContent = 'Vire mais uma carta!';
     else dica.textContent = 'Conferindo…';
   }
 
   async function clicarCarta(posicao) {
-    if (bloqueioClique || processandoResolucao) return;
+    if (bloqueioClique || processandoResolucao || travado()) return;
     if (!minhaVez() || !tabuleiroAtual) return;
     var cartaId = tabuleiroAtual.posicoes[posicao];
     var carta = tabuleiroAtual.cartas[cartaId];
@@ -460,7 +499,7 @@
       Memoria.mostrarToast(Memoria.mensagemErro(error));
     } finally {
       if (!abriuPar) bloqueioClique = false;
-      else setTimeout(function () { bloqueioClique = false; }, 500);
+      else setTimeout(function () { bloqueioClique = false; }, 900);
     }
   }
 
@@ -590,7 +629,7 @@
     var overlay = document.createElement('div');
     overlay.className = 'feedback-overlay ' + tipo;
     var titulo = tipo === 'acerto' ? 'Acertou!' : (tipo === 'tempo' ? 'Tempo esgotado!' : 'Não foi dessa vez!');
-    var texto = tipo === 'acerto' ? '+1 par para você. Jogue de novo!' : 'Vez de outra pessoa.';
+    var texto = tipo === 'acerto' ? '+1 par para você. A vez continua sua!' : 'Vez de outra pessoa.';
     overlay.innerHTML = '<div class="feedback-content"><h2 class="feedback-titulo">' + titulo + '</h2><p class="feedback-texto">' + texto + '</p></div>';
     document.body.appendChild(overlay);
     setTimeout(function () { overlay.remove(); }, 1400);
