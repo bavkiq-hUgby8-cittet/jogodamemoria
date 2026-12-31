@@ -325,7 +325,7 @@
     ['jogo-timer', 'vez-timer-outro'].forEach(function (id) {
       var el = document.getElementById(id);
       if (!el) return;
-      el.textContent = String(restante);
+      el.textContent = restante + (id === 'jogo-timer' ? '' : ' s');
       el.classList.toggle('baixo', restante <= 3);
     });
     document.getElementById('barra-tempo').style.transform = 'scaleX(' + restante / total + ')';

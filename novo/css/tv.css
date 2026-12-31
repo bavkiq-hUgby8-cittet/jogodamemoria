@@ -210,6 +210,7 @@ input[type=range] { width: 100%; accent-color: var(--ouro); }
 .coroa { position: absolute; z-index: 2; left: 50%; top: -5.4rem; width: 9rem; margin-left: -4.5rem; filter: drop-shadow(0 .5rem .6rem rgba(2, 10, 30, .5)); animation: coroar 1s cubic-bezier(.3, 1.6, .5, 1) backwards; }
 .empate .coroa { width: 6rem; margin-left: -3rem; top: -3.6rem; }
 @keyframes coroar { from { transform: translateY(-22rem) rotate(-40deg); opacity: 0; } }
+.podio-nome, .podio-pares { position: relative; z-index: 2; }
 .podio-nome { width: 100%; margin-top: 1.2rem; text-align: center; font-weight: 800; font-size: 1.5rem; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 .1rem .5rem #04122f; }
 .vence .podio-nome { font-size: 2rem; }
 .podio-pares { font-weight: 700; font-size: 1.2rem; color: var(--ouro-2); margin-bottom: .6rem; text-shadow: 0 .1rem .5rem #04122f; }
