@@ -1,0 +1,1098 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <base href="../../">
+  <meta name="robots" content="noindex">
+  <script src="novo/ensaio/falso.js"></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#667eea">
+  <meta name="description" content="Entre no Jogo da Memória da família Veloso pelo celular.">
+  <title>🎴 Jogo da Memória - Jogador</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20100%20100'%3E%3Ctext%20y='.9em'%20font-size='90'%3E%F0%9F%8E%B4%3C/text%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Pacifico&family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    :root {
+      --roxo: #667eea;
+      --roxo-escuro: #5a67d8;
+      --rosa: #f093fb;
+      --rosa-forte: #ec4899;
+      --azul: #4facfe;
+      --verde: #43e97b;
+      --laranja: #f5af19;
+      --amarelo: #ffd700;
+      --vermelho: #ef4444;
+      --bg-dark: #1a1a2e;
+      --bg-card: #16213e;
+      --text-light: #ffffff;
+      --text-muted: rgba(255,255,255,0.7);
+    }
+
+    html, body {
+      height: 100%;
+      overflow: hidden;
+    }
+
+    body {
+      font-family: 'Poppins', sans-serif;
+      background: linear-gradient(135deg, var(--bg-dark) 0%, #0f0f23 100%);
+      color: var(--text-light);
+      min-height: 100vh;
+      min-height: -webkit-fill-available;
+    }
+
+    body::before {
+      content: '';
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: 
+        radial-gradient(circle at 20% 80%, rgba(102, 126, 234, 0.15) 0%, transparent 50%),
+        radial-gradient(circle at 80% 20%, rgba(240, 147, 251, 0.15) 0%, transparent 50%);
+      pointer-events: none;
+      z-index: -1;
+    }
+
+    .container {
+      height: 100vh;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .tela {
+      display: none;
+      flex-direction: column;
+      height: 100%;
+      overflow-y: auto;
+    }
+
+    .tela.ativa {
+      display: flex;
+      animation: fadeIn 0.3s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .header {
+      background: linear-gradient(135deg, var(--roxo) 0%, var(--rosa) 100%);
+      padding: calc(15px + env(safe-area-inset-top)) 20px 15px;
+      text-align: center;
+      flex-shrink: 0;
+    }
+
+    .header-title {
+      font-family: 'Pacifico', cursive;
+      font-size: 1.5rem;
+      margin-bottom: 5px;
+    }
+
+    .header-subtitle {
+      font-size: 0.9rem;
+      opacity: 0.9;
+    }
+
+    .content {
+      flex: 1;
+      padding: 20px;
+      overflow-y: auto;
+    }
+
+    .cadastro-form {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      height: 100%;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .form-label {
+      font-weight: 600;
+      font-size: 1.1rem;
+    }
+
+    .form-input {
+      padding: 16px;
+      border: 2px solid rgba(255,255,255,0.2);
+      border-radius: 12px;
+      background: rgba(255,255,255,0.1);
+      color: white;
+      font-family: 'Poppins', sans-serif;
+      font-size: 16px;
+    }
+
+    .form-input:focus {
+      outline: none;
+      border-color: var(--roxo);
+      background: rgba(255,255,255,0.15);
+    }
+
+    .form-input::placeholder {
+      color: rgba(255,255,255,0.5);
+    }
+
+    .foto-upload {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 15px;
+    }
+
+    .foto-preview {
+      width: 120px;
+      height: 120px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.1);
+      border: 3px dashed rgba(255,255,255,0.3);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .foto-preview img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .foto-preview .placeholder {
+      font-size: 3rem;
+      opacity: 0.5;
+    }
+
+    .foto-btns {
+      display: flex;
+      gap: 10px;
+    }
+
+    .btn-foto {
+      padding: 12px 24px;
+      border-radius: 25px;
+      border: 2px solid var(--roxo);
+      background: transparent;
+      color: white;
+      font-family: 'Poppins', sans-serif;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s ease;
+    }
+
+    .btn-foto:hover, .btn-foto:active {
+      background: var(--roxo);
+    }
+
+    input[type="file"] {
+      display: none;
+    }
+
+    .info-badge {
+      background: rgba(255,255,255,0.1);
+      padding: 15px 20px;
+      border-radius: 12px;
+      text-align: center;
+      color: var(--text-muted);
+    }
+
+    .info-badge strong {
+      color: var(--verde);
+    }
+
+    .btn-primary {
+      width: 100%;
+      padding: 18px;
+      border: none;
+      border-radius: 16px;
+      background: linear-gradient(135deg, var(--verde) 0%, #38d9a9 100%);
+      color: white;
+      font-family: 'Poppins', sans-serif;
+      font-size: 1.2rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      box-shadow: 0 6px 25px rgba(67, 233, 123, 0.4);
+      margin-top: auto;
+    }
+
+    .btn-primary:hover, .btn-primary:active {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 35px rgba(67, 233, 123, 0.5);
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    /* AGUARDANDO */
+    .aguardando-container {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: 30px;
+    }
+
+    .loader {
+      width: 60px;
+      height: 60px;
+      border: 5px solid rgba(255,255,255,0.1);
+      border-top-color: var(--roxo);
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .aguardando-titulo {
+      font-family: 'Pacifico', cursive;
+      font-size: 1.5rem;
+    }
+
+    .aguardando-texto {
+      color: var(--text-muted);
+    }
+
+    .jogadores-prontos {
+      width: 100%;
+      max-width: 300px;
+    }
+
+    .jogador-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 16px;
+      background: rgba(255,255,255,0.05);
+      border-radius: 12px;
+      margin-bottom: 10px;
+    }
+
+    .jogador-foto-mini {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 2px solid var(--verde);
+    }
+
+    .jogador-nome {
+      flex: 1;
+      font-weight: 500;
+    }
+
+    .jogador-check {
+      color: var(--verde);
+      font-size: 1.2rem;
+    }
+
+    .partida-info-box {
+      display: flex;
+      gap: 20px;
+      justify-content: center;
+      flex-wrap: wrap;
+      margin-top: 20px;
+    }
+
+    .info-item {
+      text-align: center;
+    }
+
+    .info-icon {
+      font-size: 2rem;
+      margin-bottom: 5px;
+    }
+
+    .info-value {
+      font-size: 1.3rem;
+      font-weight: 700;
+    }
+
+    .info-label {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    /* VEZ OUTRO */
+    .vez-outro-container {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      padding: 20px;
+      gap: 20px;
+    }
+
+    .vez-titulo {
+      font-size: 1.2rem;
+      color: var(--text-muted);
+    }
+
+    .vez-jogador-card {
+      background: linear-gradient(135deg, rgba(102, 126, 234, 0.3), rgba(240, 147, 251, 0.3));
+      border: 2px solid var(--roxo);
+      border-radius: 20px;
+      padding: 30px;
+      text-align: center;
+      animation: pulsar 2s ease-in-out infinite;
+    }
+
+    @keyframes pulsar {
+      0%, 100% { box-shadow: 0 0 20px rgba(102, 126, 234, 0.3); }
+      50% { box-shadow: 0 0 40px rgba(102, 126, 234, 0.6); }
+    }
+
+    .vez-foto-grande {
+      width: 100px;
+      height: 100px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 4px solid var(--amarelo);
+      margin-bottom: 15px;
+    }
+
+    .vez-nome-grande {
+      font-family: 'Pacifico', cursive;
+      font-size: 1.8rem;
+      margin-bottom: 10px;
+    }
+
+    .vez-timer-grande {
+      font-size: 3rem;
+      font-weight: 800;
+      color: var(--amarelo);
+    }
+
+    .vez-timer-grande.baixo {
+      color: var(--vermelho);
+      animation: timerBaixo 0.5s ease infinite;
+    }
+
+    @keyframes timerBaixo {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.1); }
+    }
+
+    .placar-compacto {
+      width: 100%;
+      max-width: 300px;
+      background: rgba(255,255,255,0.05);
+      border-radius: 16px;
+      padding: 15px;
+    }
+
+    .placar-titulo {
+      font-size: 1rem;
+      margin-bottom: 10px;
+    }
+
+    .placar-lista {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .placar-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 12px;
+      background: rgba(255,255,255,0.05);
+      border-radius: 10px;
+    }
+
+    .placar-item.eu {
+      background: linear-gradient(135deg, rgba(102, 126, 234, 0.3), rgba(240, 147, 251, 0.3));
+      border: 1px solid var(--roxo);
+    }
+
+    .placar-pos {
+      font-weight: 700;
+      min-width: 30px;
+    }
+
+    .placar-foto {
+      width: 35px;
+      height: 35px;
+      border-radius: 50%;
+      object-fit: cover;
+    }
+
+    .placar-info {
+      flex: 1;
+      text-align: left;
+    }
+
+    .placar-nome {
+      font-weight: 600;
+      font-size: 0.9rem;
+    }
+
+    .placar-estrelas {
+      font-size: 0.8rem;
+      color: var(--amarelo);
+    }
+
+    .aguarde-texto {
+      color: var(--text-muted);
+      font-style: italic;
+    }
+
+    /* JOGANDO */
+    .jogo-header {
+      background: linear-gradient(135deg, var(--roxo) 0%, var(--rosa) 100%);
+      padding: calc(12px + env(safe-area-inset-top)) 16px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-shrink: 0;
+      gap: 8px;
+    }
+
+    .jogo-sua-vez {
+      font-weight: 700;
+      animation: pulsarTexto 1s ease-in-out infinite;
+    }
+
+    @keyframes pulsarTexto {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.05); }
+    }
+
+    .jogo-timer {
+      font-size: 2rem;
+      font-weight: 800;
+      background: white;
+      color: var(--vermelho);
+      padding: 5px 15px;
+      border-radius: 12px;
+    }
+
+    .jogo-timer.baixo {
+      animation: timerBaixo 0.5s ease infinite;
+      background: var(--vermelho);
+      color: white;
+    }
+
+    .jogo-pares {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-weight: 600;
+    }
+
+    .tabuleiro-container {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      padding: 8px 8px calc(8px + env(safe-area-inset-bottom));
+      overflow: hidden;
+    }
+
+    .tabuleiro {
+      flex: 1;
+      min-height: 0;
+      width: 100%;
+      display: grid;
+      gap: 6px;
+      align-content: stretch;
+      justify-content: stretch;
+    }
+
+    .tabuleiro.facil {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      grid-template-rows: repeat(4, minmax(0, 1fr));
+    }
+
+    .tabuleiro.medio {
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      grid-template-rows: repeat(4, minmax(0, 1fr));
+    }
+
+    .tabuleiro.dificil {
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      grid-template-rows: repeat(6, minmax(0, 1fr));
+    }
+
+    .carta {
+      width: 100%;
+      height: 100%;
+      min-width: 0;
+      min-height: 0;
+      cursor: pointer;
+      perspective: 1000px;
+      transition: transform 0.1s ease;
+      touch-action: manipulation;
+      border: 0;
+      padding: 0;
+      background: transparent;
+      color: inherit;
+      font: inherit;
+      display: block;
+    }
+
+    .carta:active {
+      transform: scale(0.95);
+    }
+
+    .carta.desabilitada {
+      pointer-events: none;
+    }
+
+    .carta-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transition: transform 0.6s;
+      transform-style: preserve-3d;
+    }
+
+    .carta.virada .carta-inner {
+      transform: rotateY(180deg);
+    }
+
+    .carta-frente,
+    .carta-verso {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      backface-visibility: hidden;
+      border-radius: 10px;
+      overflow: hidden;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+    }
+
+    .carta-verso {
+      background: linear-gradient(135deg, var(--roxo) 0%, var(--rosa) 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .carta-verso::before {
+      content: "?";
+      font-family: 'Pacifico', cursive;
+      font-size: 2rem;
+      color: white;
+      text-shadow: 0 2px 4px rgba(0,0,0,0.3);
+    }
+
+    .carta-frente {
+      transform: rotateY(180deg);
+      background: white;
+    }
+
+    .carta-frente img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .carta.encontrada {
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .carta.acertou .carta-inner {
+      animation: celebrar 0.6s ease;
+    }
+
+    @keyframes celebrar {
+      0%, 100% { transform: rotateY(180deg) scale(1); }
+      25% { transform: rotateY(180deg) scale(1.1) rotate(-5deg); }
+      75% { transform: rotateY(180deg) scale(1.1) rotate(5deg); }
+    }
+
+    .carta.errou .carta-inner {
+      animation: shake 0.4s ease;
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: rotateY(180deg) translateX(0); }
+      25% { transform: rotateY(180deg) translateX(-5px); }
+      75% { transform: rotateY(180deg) translateX(5px); }
+    }
+
+    .cartas-info {
+      text-align: center;
+      padding: 10px 12px;
+      background: rgba(255,255,255,0.05);
+      border-radius: 12px;
+      margin-top: 8px;
+      flex-shrink: 0;
+    }
+
+    .cartas-viradas {
+      font-weight: 600;
+      margin-bottom: 5px;
+    }
+
+    .cartas-dica {
+      color: var(--text-muted);
+      font-size: 0.9rem;
+    }
+
+    /* FEEDBACK */
+    .feedback-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+      animation: fadeIn 0.3s ease;
+    }
+
+    .feedback-overlay.acerto {
+      background: rgba(67, 233, 123, 0.9);
+    }
+
+    .feedback-overlay.erro {
+      background: rgba(239, 68, 68, 0.9);
+    }
+
+    .feedback-overlay.tempo {
+      background: rgba(245, 175, 25, 0.9);
+    }
+
+    .feedback-content {
+      text-align: center;
+      color: white;
+    }
+
+    .feedback-icon {
+      font-size: 5rem;
+      margin-bottom: 20px;
+      animation: bounceIn 0.5s ease;
+    }
+
+    @keyframes bounceIn {
+      0% { transform: scale(0); }
+      50% { transform: scale(1.2); }
+      100% { transform: scale(1); }
+    }
+
+    .feedback-titulo {
+      font-family: 'Pacifico', cursive;
+      font-size: 2rem;
+      margin-bottom: 10px;
+    }
+
+    .feedback-texto {
+      font-size: 1.2rem;
+    }
+
+    /* FIM DE JOGO */
+    .fim-container {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 20px;
+    }
+
+    .fim-titulo {
+      font-family: 'Pacifico', cursive;
+      font-size: 2.5rem;
+      background: linear-gradient(135deg, var(--amarelo), var(--laranja));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 10px;
+    }
+
+    .fim-posicao {
+      font-size: 1.5rem;
+      margin-bottom: 5px;
+    }
+
+    .fim-medalha {
+      font-size: 5rem;
+      margin: 20px 0;
+      animation: float 2s ease-in-out infinite;
+    }
+
+    @keyframes float {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-10px); }
+    }
+
+    .fim-pares {
+      font-size: 1.3rem;
+      color: var(--text-muted);
+      margin-bottom: 30px;
+    }
+
+    .fim-pares strong {
+      color: var(--verde);
+    }
+
+    .ranking-box {
+      width: 100%;
+      max-width: 350px;
+      background: rgba(255,255,255,0.05);
+      border-radius: 16px;
+      padding: 20px;
+      margin-bottom: 30px;
+    }
+
+    .ranking-box-titulo {
+      font-family: 'Pacifico', cursive;
+      font-size: 1.3rem;
+      margin-bottom: 15px;
+    }
+
+    .ranking-box-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px;
+      border-radius: 10px;
+      margin-bottom: 8px;
+      background: rgba(255,255,255,0.05);
+    }
+
+    .ranking-box-item.eu {
+      background: linear-gradient(135deg, rgba(102, 126, 234, 0.3), rgba(240, 147, 251, 0.3));
+      border: 2px solid var(--roxo);
+    }
+
+    .ranking-box-pos {
+      font-size: 1.5rem;
+      width: 40px;
+    }
+
+    .ranking-box-foto {
+      width: 45px;
+      height: 45px;
+      border-radius: 50%;
+      object-fit: cover;
+    }
+
+    .ranking-box-nome {
+      flex: 1;
+      font-weight: 600;
+      text-align: left;
+    }
+
+    .ranking-box-pares {
+      font-weight: 700;
+      color: var(--amarelo);
+    }
+
+    .btn-jogar-novamente {
+      padding: 15px 40px;
+      border: 2px solid var(--roxo);
+      border-radius: 25px;
+      background: transparent;
+      color: white;
+      font-family: 'Poppins', sans-serif;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    /* ERRO */
+    .erro-container {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 40px;
+      gap: 20px;
+    }
+
+    .erro-icon {
+      font-size: 5rem;
+    }
+
+    .erro-titulo {
+      font-family: 'Pacifico', cursive;
+      font-size: 1.8rem;
+    }
+
+    .erro-texto {
+      color: var(--text-muted);
+    }
+
+    .btn-voltar {
+      padding: 15px 40px;
+      border: 2px solid var(--roxo);
+      border-radius: 25px;
+      background: transparent;
+      color: white;
+      font-family: 'Poppins', sans-serif;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    /* CONFETTI */
+    .confetti-container {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 999;
+      overflow: hidden;
+    }
+
+    .confetti {
+      position: absolute;
+      width: 10px;
+      height: 10px;
+      animation: confettiFall 3s ease-out forwards;
+    }
+
+    @keyframes confettiFall {
+      0% { transform: translateY(-100px) rotate(0deg); opacity: 1; }
+      100% { transform: translateY(100vh) rotate(720deg); opacity: 0; }
+    }
+
+    /* DEBUG */
+    .carta-frente.sem-foto {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      font-size: 0.65rem;
+      padding: 4px;
+      color: #1a1a2e;
+      background: #f3f4f6;
+    }
+
+    .status-conexao,
+    .banner-erro {
+      margin: 0;
+      padding: 10px 14px;
+      background: rgba(245, 175, 25, 0.95);
+      color: #1a1a2e;
+      text-align: center;
+      font-size: 0.9rem;
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: calc(16px + env(safe-area-inset-bottom));
+      transform: translateX(-50%) translateY(16px);
+      background: #111827;
+      color: white;
+      padding: 12px 16px;
+      border-radius: 14px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 1200;
+      max-width: calc(100% - 24px);
+      text-align: center;
+    }
+
+    .toast.visivel {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      border: 0;
+    }
+
+    button:focus-visible,
+    .form-input:focus-visible,
+    .carta:focus-visible {
+      outline: 3px solid var(--amarelo);
+      outline-offset: 2px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation: none !important;
+        transition: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="status-conexao" class="status-conexao" hidden>Conexão instável. Tentando reconectar…</div>
+  <div id="anuncio" class="sr-only" aria-live="polite"></div>
+  <div class="container">
+    <!-- TELA 0: ERRO -->
+    <div id="tela-erro" class="tela">
+      <div class="erro-container">
+        <div class="erro-icon">😕</div>
+        <h1 class="erro-titulo" id="erro-titulo">Partida não encontrada</h1>
+        <p class="erro-texto" id="erro-texto">Verifique se o QR code está correto ou peça ao operador para gerar um novo.</p>
+        <button type="button" class="btn-voltar" onclick="window.location.reload()">🔄 Tentar Novamente</button>
+      </div>
+    </div>
+
+    <!-- TELA 1: CADASTRO -->
+    <div id="tela-cadastro" class="tela">
+      <header class="header">
+        <h1 class="header-title">🎴 Jogo da Memória</h1>
+        <p class="header-subtitle" id="partida-nome">Carregando...</p>
+      </header>
+      
+      <div class="content">
+        <div class="cadastro-form">
+          <div class="form-group">
+            <label class="form-label" for="input-nome">👤 Seu Nome</label>
+            <input type="text" class="form-input" id="input-nome" placeholder="Digite seu nome" maxlength="30" autocomplete="nickname" enterkeyhint="done">
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">📷 Sua Foto (opcional)</label>
+            <div class="foto-upload">
+              <div class="foto-preview" id="foto-preview">
+                <span class="placeholder">👤</span>
+              </div>
+              <div class="foto-btns">
+                <button type="button" class="btn-foto" id="btn-camera">📸 Tirar</button>
+                <button type="button" class="btn-foto" id="btn-galeria">🖼️ Galeria</button>
+              </div>
+              <input type="file" id="input-camera" accept="image/*" capture="user">
+              <input type="file" id="input-galeria" accept="image/*">
+            </div>
+          </div>
+
+          <div class="info-badge" id="vagas-info">
+            ℹ️ Carregando vagas...
+          </div>
+
+          <button type="button" class="btn-primary" id="btn-entrar" disabled>
+            🎮 ENTRAR NO JOGO
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- TELA 2: AGUARDANDO INÍCIO -->
+    <div id="tela-aguardando" class="tela">
+      <header class="header">
+        <h1 class="header-title">🎴 Jogo da Memória</h1>
+        <p class="header-subtitle" id="partida-nome-2">Carregando...</p>
+      </header>
+      
+      <div class="content">
+        <div class="aguardando-container">
+          <div class="loader"></div>
+          <h2 class="aguardando-titulo">Aguardando início...</h2>
+          <p class="aguardando-texto">O operador iniciará a partida em breve</p>
+          
+          <div class="jogadores-prontos" id="jogadores-prontos"></div>
+          
+          <div class="partida-info-box" id="partida-info-box"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TELA 3: NÃO É SUA VEZ -->
+    <div id="tela-vez-outro" class="tela">
+      <header class="header">
+        <h1 class="header-title">🎴 Jogo da Memória</h1>
+      </header>
+      
+      <div class="content">
+        <div class="vez-outro-container">
+          <h2 class="vez-titulo">VEZ DE:</h2>
+          
+          <div class="vez-jogador-card" id="vez-jogador-card">
+            <!-- Preenchido via JS -->
+          </div>
+
+          <div class="placar-compacto">
+            <h3 class="placar-titulo">📊 Placar Atual</h3>
+            <div class="placar-lista" id="placar-lista"></div>
+          </div>
+
+          <p class="aguarde-texto">Aguarde sua vez... 🎯</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- TELA 4: SUA VEZ - JOGANDO -->
+    <div id="tela-jogando" class="tela">
+      <div class="jogo-header">
+        <span class="jogo-sua-vez">🎯 SUA VEZ!</span>
+        <span class="jogo-timer" id="jogo-timer">10s</span>
+        <span class="jogo-pares">⭐ <span id="meus-pares">0</span></span>
+      </div>
+      
+      <div class="tabuleiro-container">
+        <div class="tabuleiro" id="tabuleiro"></div>
+        
+        <div class="cartas-info">
+          <div class="cartas-viradas">Cartas viradas: <strong id="cartas-viradas-count">0</strong>/2</div>
+          <div class="cartas-dica" id="cartas-dica">Clique em 2 cartas para virar</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TELA 5: FIM DE JOGO -->
+    <div id="tela-fim" class="tela">
+      <div class="content">
+        <div class="fim-container">
+          <h1 class="fim-titulo">🏆 FIM DE JOGO!</h1>
+          <p class="fim-posicao" id="fim-posicao">Você ficou em 1º!</p>
+          <div class="fim-medalha" id="fim-medalha">🥇</div>
+          <p class="fim-pares" id="fim-pares">Seus pares: <strong>0</strong></p>
+          
+          <div class="ranking-box">
+            <h3 class="ranking-box-titulo">📋 Ranking</h3>
+            <div id="ranking-final"></div>
+          </div>
+          
+          <p class="aguardando-texto">Se o operador começar de novo, você entra na hora.</p>
+          <button type="button" class="btn-jogar-novamente" id="btn-sair">Sair da partida</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <noscript><p class="banner-erro">Ative o JavaScript para jogar.</p></noscript>
+  <script src="comum.js?v=20261018b"></script>
+  <script src="jogador.js?v=20261018b"></script>
+</body>
+</html>

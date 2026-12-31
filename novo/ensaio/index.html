@@ -26,7 +26,7 @@ async function correr(){
   if(cena==='config'){diz('config');return}
   $(tv,'#nome-partida').value='Memória da Virada';$(tv,'#btn-criar').click();
   var link=await ate(function(){return $(tv,'.link-partida').value});var id=new URL(link).searchParams.get('partida');
-  for(var i=0;i<gente;i++){var f=document.createElement('iframe');f.src='jogador.html?partida='+id+"&x="+Date.now();document.getElementById('cels').appendChild(f);cels.push(f);
+  for(var i=0;i<gente;i++){var f=document.createElement('iframe');f.src=(Q.has('velho')?'velho':'jogador')+'.html?partida='+id+"&x="+Date.now();document.getElementById('cels').appendChild(f);cels.push(f);
     await ate(function(){return $(f,'#tela-cadastro.ativa')});escuta(f.contentWindow,'cel'+i);
     if(cena==='cadastro'&&i===0)return;
     if(!(Q.has('semfoto')&&i===gente-1)){entrega(f,'#input-galeria',[await arquivo(GENTE[i].foto,i)]);await ate(function(){return $(f,'#foto-preview img')})}
@@ -54,7 +54,8 @@ async function correr(){
     if(!bt(a))continue;bt(a).click();await ate(function(){return (b.jogada_atual[id].cartasViradas||[]).length===1},3000).catch(function(){});await dorme(passo);if(bt(x))bt(x).click();jogadas++;
     if(Q.has('meio')){diz('meio');return}
     await dorme(1100);diz('jogadas '+jogadas+' pares '+p.paresEncontrados)}
-  var J=Object.values(__banco.raiz.jogadores);diz('fim '+J.map(function(j){return j.nome+' '+j.pares}).join(', ')+' total '+__banco.raiz.partidas[id].totalJogadas+' | travou '+travas.durou.join(',')+' ms, tempo ao soltar '+travas.resta.join(',')+', toques recusados '+travas.toques);
+  var J=Object.values(__banco.raiz.jogadores);diz('fim '+J.map(function(j){return j.nome+' '+j.pares}).join(', ')+' total '+__banco.raiz.partidas[id].totalJogadas+' | travou '+travas.durou.join(',')+' ms, tempo ao soltar '+travas.resta.join(',')+', toques recusados '+travas.toques+', foto aberta '+fg.l.join(','));
 }
+var fg={ini:0,l:[]};setInterval(function(){var d=document.getElementById('tv').contentDocument;var a=d&&d.querySelector('.foto-grande:not(.saindo)');if(a&&!fg.ini)fg.ini=Date.now();if(!a&&fg.ini){fg.l.push(Date.now()-fg.ini);fg.ini=0}window.fotos=fg.l},50);
 correr().catch(function(e){erros.push(e.message);diz('parou')});
 </script></html>
