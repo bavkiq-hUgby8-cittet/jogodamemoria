@@ -1,0 +1,47 @@
+<!DOCTYPE html><html lang="pt-BR"><meta charset="utf-8"><meta name="robots" content="noindex"><title>Ensaio</title>
+<style>*{margin:0}body{background:#222;overflow:hidden}iframe{border:0;display:block}#tv{width:100vw;height:100vh}#cels{position:absolute;left:0;top:100vh;display:flex}#cels iframe{width:390px;height:800px}body.cel #cels{top:0;z-index:2;gap:12px;padding:10px;background:#222}#s{position:fixed;left:0;bottom:0;z-index:9;font:12px monospace;color:#8f8;background:#000a}</style>
+<iframe id="tv" src="tv.html" allow="autoplay; encrypted-media"></iframe><div id="cels"></div><pre id="s"></pre>
+<script src="figuras.js"></script>
+<script>
+var Q=new URLSearchParams(location.search),nivel=Q.get('nivel')||'medio',gente=+(Q.get('gente')||4),cena=Q.get('cena')||'jogo',sabe=+(Q.get('sabe')||.6),empate=Q.get('empate');
+if(Q.has('cel'))document.body.classList.add('cel');
+var $=function(f,s){return f.contentDocument.querySelector(s)},dorme=function(m){return new Promise(function(r){setTimeout(r,m)})},cels=[],erros=[];
+function diz(t){document.getElementById('s').textContent=t+(erros.length?'\nERROS '+erros.join('\n'):'')}
+function escuta(w,n){w.addEventListener('error',function(e){erros.push(n+': '+(e.message||'recurso'));diz('erro')});w.addEventListener('unhandledrejection',function(e){erros.push(n+': '+(e.reason&&e.reason.message))})}
+async function ate(f,ms){for(var i=0;i<(ms||20000)/100;i++){try{var r=f();if(r)return r}catch(e){}await dorme(100)}throw new Error('esperei demais '+f)}
+async function arquivo(u,i){var im=new Image();im.src=u;await im.decode();var c=document.createElement('canvas');c.width=c.height=480;c.getContext('2d').drawImage(im,0,0,480,480);return new Promise(function(r){c.toBlob(function(b){r(new File([b],'f'+i+'.jpg',{type:'image/jpeg'}))},'image/jpeg',.9)})}
+function entrega(f,sel,arqs){var w=f.contentWindow,d=new w.DataTransfer();arqs.forEach(function(a){d.items.add(a)});var i=$(f,sel);i.files=d.files;i.dispatchEvent(new w.Event('change',{bubbles:true}))}
+async function correr(){
+  var tv=document.getElementById('tv');await ate(function(){return tv.contentWindow.criarPartida&&$(tv,'.foto-vaga')});escuta(tv.contentWindow,'tv');
+  if(cena==='vazio')return;
+  tv.contentWindow.selecionarNivel(nivel);var n={facil:8,medio:12,dificil:18}[nivel];
+  var falta=cena==='config'?4:0;
+  entrega(tv,'#input-fotos',await Promise.all(FIGURAS.slice(0,n-falta).map(arquivo)));
+  await ate(function(){return $(tv,'#fotos-count').textContent==n-falta});
+  if(cena==='config'){diz('config');return}
+  $(tv,'#nome-partida').value='Memória da Virada';$(tv,'#btn-criar').click();
+  var link=await ate(function(){return $(tv,'.link-partida').value});var id=new URL(link).searchParams.get('partida');
+  for(var i=0;i<gente;i++){var f=document.createElement('iframe');f.src='jogador.html?partida='+id;document.getElementById('cels').appendChild(f);cels.push(f);
+    await ate(function(){return $(f,'#tela-cadastro.ativa')});escuta(f.contentWindow,'cel'+i);
+    if(cena==='cadastro'&&i===0)return;
+    if(!(Q.has('semfoto')&&i===gente-1)){entrega(f,'#input-galeria',[await arquivo(GENTE[i].foto,i)]);await ate(function(){return $(f,'#foto-preview img')})}
+    var nm=$(f,'#input-nome');nm.value=GENTE[i].nome;nm.dispatchEvent(new f.contentWindow.Event('input'));await ate(function(){return !$(f,'#btn-entrar').disabled});$(f,'#btn-entrar').click();await ate(function(){return $(f,'#tela-aguardando.ativa')})}
+  if(cena==='lobby'){diz('lobby');return}
+  $(tv,'.btn-iniciar').click();await ate(function(){return $(tv,'#tela-jogo.ativa')});
+  var passo=+(Q.get('passo')||900),parar=+(Q.get('parar')||999),jogadas=0;
+  while(true){var b=__banco.raiz,p=b.partidas[id];if(p.finalizada)break;if(p.paresEncontrados>=parar){diz('parado');return}
+    var vez=cels.filter(function(f){return $(f,'#tela-jogando.ativa')})[0];if(!vez||(b.jogada_atual[id].cartasViradas||[]).length||b.jogada_atual[id].encerrada){await dorme(120);continue}
+    if(Q.has('tempo')&&jogadas===1){jogadas++;diz('esperando o tempo acabar');await dorme(11500);continue}
+    await dorme(passo);
+    var t=b.tabuleiro[id],livres=t.posicoes.map(function(c,i){return i}).filter(function(i){return !t.cartas[t.posicoes[i]].encontrada});
+    var a=livres[Math.floor(Math.random()*livres.length)],par=livres.filter(function(i){return i!==a&&t.cartas[t.posicoes[i]].fotoId===t.cartas[t.posicoes[a]].fotoId})[0];
+    var x=Math.random()<sabe?par:livres.filter(function(i){return i!==a})[Math.floor(Math.random()*(livres.length-1))];
+    if(empate){var quer=cels.indexOf(vez),J=Object.values(b.jogadores),meu=J[quer].pares||0,alvo=n/gente;x=meu<alvo?par:livres.filter(function(i){return i!==a&&i!==par})[0];if(x==null)x=par}
+    var bt=function(i){return vez.contentDocument.querySelector('#tabuleiro [data-posicao="'+i+'"]')};
+    if(!bt(a))continue;bt(a).click();await ate(function(){return (b.jogada_atual[id].cartasViradas||[]).length===1},3000).catch(function(){});await dorme(passo);if(bt(x))bt(x).click();jogadas++;
+    if(Q.has('meio')){diz('meio');return}
+    await dorme(1100);diz('jogadas '+jogadas+' pares '+p.paresEncontrados)}
+  var J=Object.values(__banco.raiz.jogadores);diz('fim '+J.map(function(j){return j.nome+' '+j.pares}).join(', ')+' total '+__banco.raiz.partidas[id].totalJogadas);
+}
+correr().catch(function(e){erros.push(e.message);diz('parou')});
+</script></html>
