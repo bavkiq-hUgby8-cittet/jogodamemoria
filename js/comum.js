@@ -256,24 +256,6 @@
     return jogadoresDaPartida(snap, partidaId);
   }
 
-  async function passarVez(database, partidaId, jogadorAtualId) {
-    var lista = await listarJogadoresAtivos(database, partidaId);
-    if (!lista.length) return null;
-    var idx = -1;
-    for (var i = 0; i < lista.length; i++) {
-      if (lista[i].id === jogadorAtualId) idx = i;
-    }
-    if (idx < 0) idx = lista.length - 1;
-    var proximo = lista[(idx + 1) % lista.length].id;
-    await database.ref('partidas/' + partidaId + '/vezDoJogador').set(proximo);
-    await database.ref('jogada_atual/' + partidaId).set({
-      jogadorId: proximo,
-      cartasViradas: [],
-      inicioJogada: Date.now()
-    });
-    return proximo;
-  }
-
   async function reivindicarJogada(database, partidaId, predicado, marca) {
     var ref = database.ref('jogada_atual/' + partidaId);
     await ref.once('value');
@@ -288,6 +270,210 @@
     var valor = tx.snapshot.val();
     if (!valor || valor.encerrada !== marca) return null;
     return valor;
+  }
+
+  /* ---------- fim de uma jogada ----------
+     Um aparelho marca a jogada como encerrada e faz o resto (pontos, aviso, próxima vez). Se ele cair no meio
+     (tela bloqueada, internet), outro retoma: por isso cada passo pode ser repetido sem contar duas vezes. */
+  var PRAZO = 3000;      // quem encerrou tem esse tempo para terminar
+  var ESPERA = 3800;     // depois disso, sem sair do lugar, outro aparelho assume
+
+  function mesmaJogada(a, b) {
+    return !!a && !!b && a.jogadorId === b.jogadorId && a.inicioJogada === b.inicioJogada
+      && comoLista(a.cartasViradas).join() === comoLista(b.cartasViradas).join();
+  }
+
+  // a próxima pessoa na ordem, mesmo que a atual tenha saído da partida
+  async function proximoJogador(database, partidaId, atualId) {
+    var snap = await database.ref('jogadores').once('value');
+    var todos = [];
+    snap.forEach(function (child) {
+      var j = child.val();
+      if (j && j.partidaId === partidaId) todos.push({ id: child.key, ordem: j.ordem || 0, ativo: !!j.ativo });
+    });
+    todos.sort(function (a, b) { return a.ordem - b.ordem || (b.id === atualId) - (a.id === atualId) || String(a.id).localeCompare(String(b.id)); });
+    var onde = todos.map(function (j) { return j.id; }).indexOf(atualId);
+    for (var i = 1; i <= todos.length; i++) {
+      var j = todos[(onde + i + todos.length) % todos.length];
+      if (j.ativo) return j.id;
+    }
+    return null;
+  }
+
+  // só troca se a jogada encerrada ainda for a mesma: um aparelho atrasado não desfaz o que já andou
+  async function abrirJogada(database, partidaId, jogada, jogadorId) {
+    var ref = database.ref('jogada_atual/' + partidaId);
+    var tx = await ref.transaction(function (atual) {
+      if (atual == null) return atual;
+      if (!atual.encerrada || !mesmaJogada(atual, jogada)) return;
+      return { jogadorId: jogadorId, cartasViradas: [], inicioJogada: Date.now() };
+    });
+    return tx.committed && !!tx.snapshot.val();
+  }
+
+  async function marcarPar(database, partidaId, jogada, chave, cartas, tab) {
+    // as cartas já estavam marcadas: alguém começou antes. Se os pontos já batem com os pares achados, ele já contou
+    if (cartas[0].encontrada && cartas[1].encontrada) {
+      var snap = await database.ref('jogadores').once('value');
+      var soma = 0;
+      snap.forEach(function (child) { var j = child.val(); if (j && j.partidaId === partidaId) soma += j.pares || 0; });
+      if (soma >= contarPares(tab)) return;
+    }
+    await Promise.all(cartas.map(function (c) {
+      return database.ref('tabuleiro/' + partidaId + '/cartas/' + c.id + '/encontrada').set(true);
+    }));
+    await database.ref('jogadores/' + jogada.jogadorId).transaction(function (j) {
+      if (j == null) return j;
+      if (j.marcou && j.marcou[chave]) return;
+      j.marcou = j.marcou || {};
+      j.marcou[chave] = true;
+      j.pares = (j.pares || 0) + 1;
+      return j;
+    });
+  }
+
+  function contarPares(tab) {
+    return Object.keys(tab.cartas).filter(function (id) { return tab.cartas[id].encontrada; }).length / 2;
+  }
+
+  // devolve 'acerto', 'erro', 'tempo' ou 'pulou'; null se não deu para terminar (outro aparelho retoma)
+  async function concluirJogada(database, partidaId, jogada) {
+    var comeco = Date.now();
+    function noPrazo() { if (Date.now() - comeco > PRAZO) throw new Error('fora do prazo'); }
+    try {
+      var viradas = comoLista(jogada.cartasViradas).slice(0, 2);
+      var tipo = jogada.encerrada === 'pulada' ? 'pulou' : 'tempo';
+      var tab = null;
+      var cartas = null;
+      if (jogada.encerrada === 'resolvida') {
+        tab = (await database.ref('tabuleiro/' + partidaId).once('value')).val();
+        if (!tab || viradas.length < 2) return null;
+        cartas = viradas.map(function (pos) { return tab.cartas[tab.posicoes[pos]]; });
+        tipo = mesmaFoto(cartas[0], cartas[1]) ? 'acerto' : 'erro';
+        noPrazo();
+      }
+      var chave = [jogada.inicioJogada].concat(viradas).join('_');
+      var aviso = database.ref('ultima_jogada/' + partidaId).transaction(function (u) {
+        if (u && u.chave === chave) return;
+        return { jogador: jogada.jogadorId, tipo: tipo, posicoes: viradas, timestamp: Date.now(), chave: chave };
+      }).then(function (tx) {
+        if (tx.committed && tipo !== 'pulou') return incrementarNumero(database, 'partidas/' + partidaId + '/totalJogadas');
+      }).catch(function () { /* é só o aviso: o jogo segue */ });
+
+      if (tipo === 'acerto') {
+        await marcarPar(database, partidaId, jogada, chave, cartas, tab);
+        noPrazo();
+        tab = (await database.ref('tabuleiro/' + partidaId).once('value')).val();
+        var total = (await database.ref('partidas/' + partidaId + '/totalPares').once('value')).val() || 0;
+        noPrazo();
+        var achados = contarPares(tab);
+        await database.ref('partidas/' + partidaId + '/paresEncontrados').set(achados);
+        await aviso;
+        noPrazo();
+        if (achados >= total) await finalizarPartida(database, partidaId);
+        else await abrirJogada(database, partidaId, jogada, jogada.jogadorId);
+        return tipo;
+      }
+      var proximo = await proximoJogador(database, partidaId, jogada.jogadorId);
+      if (!proximo) return null;
+      noPrazo();
+      // primeiro a jogada, que é quem manda; se cair antes de avisar de quem é a vez, qualquer aparelho acerta depois
+      if (await abrirJogada(database, partidaId, jogada, proximo)) {
+        await database.ref('partidas/' + partidaId + '/vezDoJogador').set(proximo);
+      }
+      return tipo;
+    } catch (error) {
+      console.warn('Jogada interrompida; outro aparelho termina.', error && error.message);
+      return null;
+    }
+  }
+
+  async function finalizarPartida(database, partidaId) {
+    var ranking = classificar(await listarJogadoresAtivos(database, partidaId));
+    var ganhou = ranking.filter(function (l) { return l.lugar === 1; });
+    await database.ref('partidas/' + partidaId).update({
+      finalizada: true,
+      jogando: false,
+      vencedor: ganhou.length === 1 ? ganhou[0].jogador.id : null
+    });
+  }
+
+  // Cada aparelho tem o seu vigia, chamado várias vezes por segundo. Ninguém vira a segunda carta ou o tempo acaba:
+  // o primeiro que perceber encerra. Alguém encerrou e sumiu: outro retoma.
+  function criarVigia(database, partidaId) {
+    var ocupado = false;
+    var visto = '';
+    var vistoEm = 0;
+
+    function parado(chave, ms) {
+      if (visto !== chave) { visto = chave; vistoEm = Date.now(); }
+      return Date.now() - vistoEm > ms;
+    }
+
+    async function encerrar(pode, marca) {
+      var jogada = await reivindicarJogada(database, partidaId, pode, marca);
+      return jogada ? concluirJogada(database, partidaId, jogada) : null;
+    }
+
+    async function retomar(jogada) {
+      var vez = jogada.retomada || 0;
+      var tx = await database.ref('jogada_atual/' + partidaId).transaction(function (atual) {
+        if (atual == null) return atual;
+        if (!atual.encerrada || !mesmaJogada(atual, jogada) || (atual.retomada || 0) !== vez) return;
+        atual.retomada = vez + 1;
+        return atual;
+      });
+      var valor = tx.committed && tx.snapshot.val();
+      if (valor && valor.encerrada) await concluirJogada(database, partidaId, valor);
+    }
+
+    async function olhar(partida, jogada, temGente) {
+      if (ocupado || !partida || !jogada || !partida.jogando || partida.finalizada) return;
+      var viradas = comoLista(jogada.cartasViradas);
+      var fazer = null;
+      if (jogada.encerrada) {
+        if (parado(['fim', jogada.inicioJogada, jogada.encerrada, jogada.retomada || 0].join(), ESPERA) && temGente) fazer = function () { return retomar(jogada); };
+      } else if (viradas.length >= 2) {
+        // quem virou costuma resolver; se não resolver, outro resolve
+        if (parado(['par', jogada.inicioJogada, viradas.join()].join(), 4500)) fazer = function () { return resolver(viradas.slice(0, 2)); };
+      } else if (jogada.jogadorId !== partida.vezDoJogador) {
+        if (parado(['vez', jogada.inicioJogada, partida.vezDoJogador].join(), 2500)) fazer = function () {
+          return database.ref('partidas/' + partidaId + '/vezDoJogador').set(jogada.jogadorId);
+        };
+      } else {
+        visto = '';
+        if (tempoRestante(jogada, partida.tempoPorJogada) <= 0) fazer = function () {
+          return encerrar(function (atual) {
+            return atual.inicioJogada === jogada.inicioJogada && comoLista(atual.cartasViradas).length < 2
+              && tempoRestante(atual, partida.tempoPorJogada) <= 0;
+          }, 'tempo');
+        };
+      }
+      if (!fazer) return;
+      ocupado = true;
+      try { await fazer(); } catch (error) { console.warn('Vigia:', error && error.message); } finally { ocupado = false; visto = ''; }
+    }
+
+    function resolver(posicoes) {
+      return encerrar(function (atual) {
+        var v = comoLista(atual.cartasViradas);
+        return v.length >= 2 && v[0] === posicoes[0] && v[1] === posicoes[1];
+      }, 'resolvida');
+    }
+
+    // passa a vez na hora, mesmo com uma carta aberta ou com a jogada parada; com duas abertas, espera resolver
+    async function pular(jogadorId) {
+      var tx = await database.ref('jogada_atual/' + partidaId).transaction(function (atual) {
+        if (atual == null) return atual;
+        if (atual.jogadorId !== jogadorId || atual.encerrada === 'resolvida' || comoLista(atual.cartasViradas).length >= 2) return;
+        atual.encerrada = 'pulada';
+        return atual;
+      });
+      var valor = tx.committed && tx.snapshot.val();
+      return valor ? concluirJogada(database, partidaId, valor) : null;
+    }
+
+    return { olhar: olhar, resolver: resolver, pular: pular };
   }
 
   function comoLista(valor) {
@@ -363,8 +549,7 @@
     incrementarNumero: incrementarNumero,
     jogadoresDaPartida: jogadoresDaPartida,
     listarJogadoresAtivos: listarJogadoresAtivos,
-    passarVez: passarVez,
-    reivindicarJogada: reivindicarJogada,
+    criarVigia: criarVigia,
     tempoRestante: tempoRestante,
     comoLista: comoLista,
     estrelas: estrelas,

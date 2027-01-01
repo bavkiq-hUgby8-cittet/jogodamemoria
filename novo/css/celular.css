@@ -83,7 +83,7 @@ body { font-family: var(--texto); font-weight: 500; color: var(--louca); backgro
 
 .feedback-overlay { position: fixed; inset: 0; z-index: 70; display: grid; place-content: center; text-align: center; padding: 2rem; color: #fff; pointer-events: none; animation: aviso 1.4s ease forwards; }
 .feedback-overlay.acerto { background: rgba(14, 122, 82, .93); }
-.feedback-overlay.erro { background: rgba(6, 27, 69, .93); }
+.feedback-overlay.erro, .feedback-overlay.pulou { background: rgba(6, 27, 69, .93); }
 .feedback-overlay.tempo { background: rgba(255, 180, 46, .95); color: var(--tinta); }
 .feedback-titulo { font-family: var(--titulo); font-weight: 800; font-size: 2.3rem; line-height: 1.1; }
 .feedback-texto { margin-top: .6rem; font-size: 1.2rem; font-weight: 700; }

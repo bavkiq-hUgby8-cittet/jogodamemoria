@@ -19,6 +19,7 @@
   var ouvintesJogo = [];
   var relogio = null;
   var partidaAtualId = null;
+  var vigia = null;
   var estado = {
     partida: null,
     tabuleiro: null,
@@ -27,11 +28,7 @@
     fimMostrado: false,
     ultimaChave: null
   };
-  var processandoTempo = false;
-  var processandoResolucao = false;
   var avisoStorageMostrado = false;
-  var vistoParChave = '';
-  var vistoParEm = 0;
   var jaListou = false;
   var viradasAntes = 0;
   var fimAgendado = null;
@@ -556,7 +553,7 @@
     var tabuleiro = Memoria.criarTabuleiro(partida.fotos || []);
     var jogadores = await Memoria.listarJogadoresAtivos(database, id);
     await Promise.all(jogadores.map(function (jogador, idx) {
-      return database.ref('jogadores/' + jogador.id).update({ pares: 0, ordem: idx });
+      return database.ref('jogadores/' + jogador.id).update({ pares: 0, ordem: idx, marcou: null });
     }));
     var primeiro = jogadores[0] ? jogadores[0].id : null;
     await database.ref('partidas/' + id).update({
@@ -584,6 +581,7 @@
     ouvintesJogo = [];
     if (relogio) clearInterval(relogio);
     relogio = null;
+    vigia = null;
     clearTimeout(fimAgendado);
     Festa.parar();
     if (foto) { foto.tela.destruir(); foto = null; }
@@ -596,6 +594,7 @@
       fimMostrado: false,
       ultimaChave: null
     };
+    desistirDePular();
     var tabuleiro = document.getElementById('tabuleiro');
     if (tabuleiro) {
       tabuleiro.replaceChildren();
@@ -606,6 +605,7 @@
   function abrirJogo(partidaId) {
     limparJogo();
     partidaAtualId = partidaId;
+    vigia = Memoria.criarVigia(database, partidaId);
     mostrarTela('tela-jogo');
     carregarJogo(partidaId);
   }
@@ -635,6 +635,7 @@
       }
       atualizarVezAtual(partida.vezDoJogador);
       destacarRanking(partida.vezDoJogador);
+      pintarPular();
       if (estado.tabuleiro) renderizarTabuleiro();
     };
     partidaRef.on('value', aoPartida);
@@ -653,6 +654,7 @@
       estado.jogada = snap.val();
       aplicarViradas();
       pararTempo();
+      if (pedido && (!estado.jogada || estado.jogada.jogadorId !== pedido.id)) desistirDePular();
       vigiarTempo();
     };
     jogadaRef.on('value', aoJogada);
@@ -933,6 +935,7 @@
     container.className = 'ultima-jogada ' + (ultima.tipo || '');
     if (ultima.tipo === 'acerto') container.textContent = nome + ' achou um par!';
     else if (ultima.tipo === 'tempo') container.textContent = nome + ' ficou sem tempo';
+    else if (ultima.tipo === 'pulou') container.textContent = 'Vez de ' + nome + ' pulada';
     else container.textContent = nome + ' errou';
 
     // ao abrir a tela, a última jogada é história; daí em diante, toda jogada nova conta
@@ -942,7 +945,7 @@
     var posicoes = Memoria.comoLista(ultima.posicoes);
     var acerto = ultima.tipo === 'acerto';
     if (acerto) Sons.acerto();
-    else if (ultima.tipo === 'tempo') Sons.tempo();
+    else if (ultima.tipo === 'tempo' || ultima.tipo === 'pulou') Sons.tempo();
     else Sons.erro();
     posicoes.forEach(function (pos) {
       var carta = document.querySelector('#tabuleiro .carta[data-posicao="' + pos + '"]');
@@ -954,113 +957,43 @@
     if (acerto && !abrirFoto(posicoes, ultima.jogador, ultima.timestamp)) Festa.confete({ x: .36, y: .55, quantos: 60 });
   }
 
-  async function vigiarTempo() {
+  function vigiarTempo() {
     atualizarTextoTimer();
-    var partida = estado.partida;
+    if (vigia) vigia.olhar(estado.partida, estado.jogada, Object.keys(estado.jogadores).length > 0);
+  }
+
+  /* ---------- pular jogador ----------
+     Dois toques: o primeiro pergunta, o segundo pula. Um toque duplo sem querer não vale, e a pergunta some sozinha. */
+  var pedido = null;
+  function pintarPular() {
+    var botao = document.getElementById('btn-pular');
+    botao.classList.toggle('certeza', !!pedido);
+    botao.textContent = pedido ? 'Pular ' + pedido.nome + '? Toque de novo' : 'Pular a vez';
+    botao.disabled = !!(estado.partida && estado.partida.finalizada);
+  }
+  function desistirDePular() {
+    if (pedido) clearTimeout(pedido.some);
+    pedido = null;
+    pintarPular();
+  }
+  async function pularJogador() {
     var jogada = estado.jogada;
-    if (!partida || !jogada || !partida.jogando || partida.finalizada || !partidaAtualId) return;
-    var viradas = Memoria.comoLista(jogada.cartasViradas);
-    if (viradas.length >= 2) {
-      var chavePar = String(jogada.inicioJogada) + ':' + viradas.join(',');
-      if (vistoParChave !== chavePar) {
-        vistoParChave = chavePar;
-        vistoParEm = Date.now();
-      }
-      if (!processandoResolucao && Date.now() - vistoParEm > 4500) {
-        await resolverJogada(viradas.slice(0, 2));
-      }
+    if (!vigia || !jogada || !estado.partida || !estado.partida.jogando) return;
+    if (!pedido || pedido.id !== jogada.jogadorId) {
+      desistirDePular();
+      pedido = { id: jogada.jogadorId, nome: (estado.jogadores[jogada.jogadorId] || {}).nome || 'quem está na vez', em: Date.now(), some: setTimeout(desistirDePular, 5000) };
+      pintarPular();
       return;
     }
-    vistoParChave = '';
-    vistoParEm = 0;
-    if (jogada.encerrada) return;
-    if (Memoria.tempoRestante(jogada, partida.tempoPorJogada) > 0) return;
-    if (processandoTempo) return;
-    processandoTempo = true;
+    if (Date.now() - pedido.em < 500) return;
+    var id = pedido.id;
+    desistirDePular();
     try {
-      var inicio = jogada.inicioJogada;
-      var reivindicada = await Memoria.reivindicarJogada(database, partidaAtualId, function (atual) {
-        if (atual.inicioJogada !== inicio) return false;
-        if (Memoria.comoLista(atual.cartasViradas).length >= 2) return false;
-        return Memoria.tempoRestante(atual, partida.tempoPorJogada) <= 0;
-      }, 'tempo');
-      if (!reivindicada) return;
-      await database.ref('ultima_jogada/' + partidaAtualId).set({
-        jogador: reivindicada.jogadorId,
-        tipo: 'tempo',
-        posicoes: Memoria.comoLista(reivindicada.cartasViradas),
-        timestamp: Date.now()
-      });
-      await Memoria.incrementarNumero(database, 'partidas/' + partidaAtualId + '/totalJogadas');
-      await Memoria.passarVez(database, partidaAtualId, reivindicada.jogadorId);
+      if (!await vigia.pular(id)) Memoria.mostrarToast('Não deu para pular agora. Espere um instante e tente de novo.');
     } catch (error) {
       console.error(error);
-    } finally {
-      processandoTempo = false;
+      Memoria.mostrarToast(Memoria.mensagemErro(error));
     }
-  }
-
-  async function resolverJogada(posicoes) {
-    if (processandoResolucao || !partidaAtualId) return null;
-    processandoResolucao = true;
-    try {
-      var jogada = await Memoria.reivindicarJogada(database, partidaAtualId, function (atual) {
-        var viradas = Memoria.comoLista(atual.cartasViradas);
-        return viradas.length >= 2 && viradas[0] === posicoes[0] && viradas[1] === posicoes[1];
-      }, 'resolvida');
-      if (!jogada) return null;
-      var tabSnap = await database.ref('tabuleiro/' + partidaAtualId).once('value');
-      var tab = tabSnap.val();
-      if (!tab) return null;
-      var c1 = tab.cartas[tab.posicoes[posicoes[0]]];
-      var c2 = tab.cartas[tab.posicoes[posicoes[1]]];
-      var acertou = Memoria.mesmaFoto(c1, c2);
-      await database.ref('ultima_jogada/' + partidaAtualId).set({
-        jogador: jogada.jogadorId,
-        tipo: acertou ? 'acerto' : 'erro',
-        posicoes: posicoes,
-        timestamp: Date.now()
-      });
-      await Memoria.incrementarNumero(database, 'partidas/' + partidaAtualId + '/totalJogadas');
-      if (acertou) {
-        await database.ref('tabuleiro/' + partidaAtualId + '/cartas/' + c1.id + '/encontrada').set(true);
-        await database.ref('tabuleiro/' + partidaAtualId + '/cartas/' + c2.id + '/encontrada').set(true);
-        await Memoria.incrementarNumero(database, 'jogadores/' + jogada.jogadorId + '/pares');
-        var total = await Memoria.incrementarNumero(database, 'partidas/' + partidaAtualId + '/paresEncontrados');
-        var partidaSnap = await database.ref('partidas/' + partidaAtualId).once('value');
-        var partida = partidaSnap.val() || {};
-        if (total >= (partida.totalPares || 0)) {
-          await finalizarPartida(jogada.jogadorId);
-        } else {
-          await database.ref('jogada_atual/' + partidaAtualId).set({
-            jogadorId: jogada.jogadorId,
-            cartasViradas: [],
-            inicioJogada: Date.now()
-          });
-        }
-        return 'acerto';
-      }
-      await Memoria.passarVez(database, partidaAtualId, jogada.jogadorId);
-      return 'erro';
-    } catch (error) {
-      console.error(error);
-      return null;
-    } finally {
-      processandoResolucao = false;
-    }
-  }
-
-  async function finalizarPartida() {
-    var ranking = await Memoria.listarJogadoresAtivos(database, partidaAtualId);
-    ranking.sort(function (a, b) { return (b.pares || 0) - (a.pares || 0); });
-    var topo = ranking[0];
-    var maior = topo ? (topo.pares || 0) : 0;
-    var empatados = ranking.filter(function (j) { return (j.pares || 0) === maior; });
-    await database.ref('partidas/' + partidaAtualId).update({
-      finalizada: true,
-      jogando: false,
-      vencedor: empatados.length === 1 && topo ? topo.id : null
-    });
   }
 
   var COROA = '<svg viewBox="0 0 120 80" aria-hidden="true"><path d="M8 70 2 18l28 22L60 4l30 36 28-22-6 52z" fill="#ffb42e" stroke="#a86400" stroke-width="4" stroke-linejoin="round"/><path d="M10 62h100" stroke="#a86400" stroke-width="4"/><circle cx="60" cy="50" r="7" fill="#ff5a45"/><circle cx="32" cy="53" r="5" fill="#1546a0"/><circle cx="88" cy="53" r="5" fill="#1546a0"/></svg>';
@@ -1301,6 +1234,7 @@
   window.novaPartida = novaPartida;
   window.resetarTudo = resetarTudo;
   window.alternarSons = alternarSons;
+  window.pularJogador = pularJogador;
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar);
   else iniciar();

@@ -156,9 +156,11 @@ input[type=range] { width: 100%; accent-color: var(--ouro); }
 .stats div { display: flex; flex-direction: column; }
 .stats dd { font-family: var(--titulo); font-weight: 800; font-size: 1.5rem; line-height: 1.1; }
 .stats dt { font-size: .85rem; color: var(--suave); font-weight: 600; }
-.jogo-btns { flex: none; display: flex; gap: .6rem; }
+.jogo-btns { flex: none; display: flex; flex-wrap: wrap; gap: .6rem; }
 .jogo-btns button { flex: 1; padding: .55rem .3rem; border-radius: .6rem; background: rgba(110, 166, 234, .16); font-weight: 700; color: #dbe7fb; }
 .jogo-btns button:hover { background: rgba(110, 166, 234, .32); }
+.jogo-btns .btn-pular { flex: 1 0 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.jogo-btns .btn-pular.certeza { background: var(--coral); color: #2b0500; }
 
 /* ---------- DJ Zito ---------- */
 .dj-vaga { flex: none; height: 3.4rem; }
